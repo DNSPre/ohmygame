@@ -1,6 +1,11 @@
 // English is the source language. Add every UI string here first.
 const en = {
   guestStudio: {
+    demoGenerate: "Generate a free demo",
+    demoHint: "No API key required. Use your idea or try the example; availability depends on the shared daily allowance.",
+    demoIdea: "Create a tiny game where the player clicks a star three times to win, with a restart button.",
+    demoPromptLimit: "The free demo supports ideas of up to 1,200 characters.",
+    demoUnavailable: "The free demo is temporarily unavailable or has reached its limit. Try again later or connect your own model.",
     cloudPresets: "Cloud API presets",
     freeRouter: "OpenRouter · Free models",
     openRouterHelp: "Create your own OpenRouter API key and use openrouter/free or a model ending in :free. Free availability and limits can change.",

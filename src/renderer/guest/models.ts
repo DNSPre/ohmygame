@@ -121,6 +121,22 @@ export async function generateText(settings: GuestSettings, key: string, message
   return content;
 }
 
+export async function generateDemoGame(prompt: string, signal: AbortSignal): Promise<string> {
+  if (prompt.length > 1200) throw new Error(t("guestStudio.demoPromptLimit"));
+  const response = await fetch("/api/demo/generate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "omit",
+    body: JSON.stringify({ prompt }),
+    signal,
+  });
+  if (response.status === 429 || response.status === 503) throw new Error(t("guestStudio.demoUnavailable"));
+  if (!response.ok) throw new Error(t("guestStudio.invalidResult"));
+  const { html } = await response.json();
+  if (typeof html !== "string") throw new Error(t("guestStudio.invalidResult"));
+  return extractGame(html);
+}
+
 export function extractGame(content: string): string {
   const fenced = /```(?:html)?\s*([\s\S]*?)```/i.exec(content);
   const html = (fenced?.[1] ?? content).trim();

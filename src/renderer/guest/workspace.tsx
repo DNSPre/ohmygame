@@ -6,7 +6,7 @@ import muyuMark from "../assets/muyu-ai-icon.png";
 import { t } from "../i18n.js";
 import { downloadAssetBlob } from "../library-assets.js";
 import { parseAppRoute, sidebarHash, type AppNavigationTarget } from "../routes.js";
-import { extractGame, fetchModelCatalog, gameSystemPrompt, generateText, isNativeAgent, isOpenRouterFreeModel, openRouterFreeModel, openRouterUrl, persistSettings, previewHtml, readBridgePairing, readSettings, type GuestSettings } from "./models.js";
+import { extractGame, fetchModelCatalog, gameSystemPrompt, generateDemoGame, generateText, isNativeAgent, isOpenRouterFreeModel, openRouterFreeModel, openRouterUrl, persistSettings, previewHtml, readBridgePairing, readSettings, type GuestSettings } from "./models.js";
 import { importProject, readProjects, saveProject, type GuestProject } from "./storage.js";
 import { generateImage, generateVideo } from "./media.js";
 import { sampleGame } from "./sample.js";
@@ -69,9 +69,10 @@ export function GuestWorkspace() {
     void store(project).catch(error => setStatus(errorMessage(error)));
   }
 
-  async function generate(resumeId?: string) {
-    if (pending.current || (!prompt.trim() && !resumeId)) return;
-    if ((!mediaMode && !settings.model.trim()) || (mediaMode && (settings.protocol !== "openai" || !(mediaMode === "image" ? settings.imageModel : settings.videoModel).trim()))) {
+  async function generate(resumeId?: string, demo = false) {
+    const idea = demo ? prompt.trim() || t("guestStudio.demoIdea") : prompt;
+    if (pending.current || (!idea.trim() && !resumeId)) return;
+    if (!demo && ((!mediaMode && !settings.model.trim()) || (mediaMode && (settings.protocol !== "openai" || !(mediaMode === "image" ? settings.imageModel : settings.videoModel).trim())))) {
       setStatus(t(mediaMode ? "guestStudio.needMedia" : "guestStudio.needModel"));
       navigate("settings");
       return;
@@ -85,7 +86,8 @@ export function GuestWorkspace() {
     try {
       let content = "";
       let media: Blob | undefined;
-      if (mediaMode === "image") media = await generateImage(settings, apiKey, prompt, signal);
+      if (demo) content = await generateDemoGame(idea, signal);
+      else if (mediaMode === "image") media = await generateImage(settings, apiKey, prompt, signal);
       else if (mediaMode === "video") {
         media = await generateVideo(settings, apiKey, prompt, signal, id => {
           setJobId(id);
@@ -100,9 +102,9 @@ export function GuestWorkspace() {
       }
       signal.throwIfAborted();
       const project: GuestProject = {
-        id: current?.kind === kind && !mediaMode ? current.id : crypto.randomUUID(),
-        kind, name: (current?.kind === kind && !mediaMode ? current.name : prompt.slice(0, 60)) || t("guestStudio.video"),
-        prompt, content, media, updatedAt: Date.now(),
+        id: !demo && current?.kind === kind && !mediaMode ? current.id : crypto.randomUUID(),
+        kind, name: (!demo && current?.kind === kind && !mediaMode ? current.name : idea.slice(0, 60)) || t("guestStudio.video"),
+        prompt: idea, content, media, updatedAt: Date.now(),
       };
       await store(project);
       setStatus(t("guestStudio.done"));
@@ -150,6 +152,10 @@ export function GuestWorkspace() {
               {busy ? <button type="button" onClick={() => pending.current?.abort()}>{t("guestStudio.cancel")}</button> : <button className="guest-primary" type="submit" disabled={!prompt.trim()}>{t(mediaMode === "image" ? "guestStudio.image" : mediaMode === "video" ? "guestStudio.video" : planning ? "guestStudio.brief" : "guestStudio.generate")}</button>}
             </div>
           </form>
+          {page === "home" && <div className="guest-toolbar">
+            <button type="button" disabled={busy} onClick={() => void generate(undefined, true)}>{t("guestStudio.demoGenerate")}</button>
+            <span>{t("guestStudio.demoHint")}</span>
+          </div>}
           {!mediaMode && <div className="guest-toolbar"><button onClick={sample}>{t("guestStudio.sample")}</button><button onClick={() => { setCurrent(undefined); setPrompt(""); }}>{t("guestStudio.newProject")}</button><button onClick={() => importInput.current?.click()}>{t("guestStudio.import")}</button></div>}
           {mediaMode === "video" && <div className="guest-video-job"><label>{t("guestStudio.videoJob")}<input value={jobId} onChange={event => setJobId(event.target.value)} disabled={busy} /></label><button disabled={!jobId.trim() || busy} onClick={() => void generate(jobId.trim())}>{t("guestStudio.videoResume")}</button></div>}
           {current && current.kind === (mediaMode ?? (planning ? "brief" : "game")) && <ProjectPreview project={current} onSave={project => { void store(project).then(() => setStatus(t("guestStudio.draftSaved"))).catch(error => setStatus(errorMessage(error))); }} />}

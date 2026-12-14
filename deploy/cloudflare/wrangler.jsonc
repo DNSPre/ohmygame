@@ -4,6 +4,10 @@
   "compatibility_date": "2026-11-18",
   "workers_dev": false,
   "preview_urls": false,
+  "ai": { "binding": "AI" },
+  "ratelimits": [
+    { "name": "DEMO_LIMIT", "namespace_id": "64177", "simple": { "limit": 3, "period": 60 } }
+  ],
   "routes": [
     { "pattern": "game.design.cab/api", "zone_name": "design.cab" },
     { "pattern": "game.design.cab/api/*", "zone_name": "design.cab" },

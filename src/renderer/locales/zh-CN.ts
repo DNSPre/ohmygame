@@ -2,6 +2,11 @@ import type en from "./en.js";
 
 const zhCN: typeof en = {
   guestStudio: {
+    demoGenerate: "免费生成试玩",
+    demoHint: "无需 API Key。可使用你的构想或直接体验示例，试用额度由访客共享。",
+    demoIdea: "制作一个点击星星三次即可获胜的小游戏，提供重新开始按钮。",
+    demoPromptLimit: "免费试玩支持最多 1,200 字的构想。",
+    demoUnavailable: "免费试玩暂不可用或已达上限，请稍后再试，或连接自己的模型。",
     cloudPresets: "云端 API 预设",
     freeRouter: "OpenRouter · 免费模型",
     openRouterHelp: "使用自己的 OpenRouter API Key，并选择 openrouter/free 或名称以 :free 结尾的模型。免费名额与额度由服务商提供。",
