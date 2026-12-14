@@ -1,6 +1,13 @@
 // English is the source language. Add every UI string here first.
 const en = {
   guestStudio: {
+    cloudPresets: "Cloud API presets",
+    freeRouter: "OpenRouter · Free models",
+    openRouterHelp: "Create your own OpenRouter API key and use openrouter/free or a model ending in :free. Free availability and limits can change.",
+    openRouterKey: "Get an OpenRouter API key",
+    cloudKeyRequired: "Enter an API key before testing this preset.",
+    modelTest: "Test model",
+    modelTestPassed: "The model responded successfully.",
     reasoning: "Reasoning effort",
     defaultEffort: "Default effort",
     agents: "Coding agents",

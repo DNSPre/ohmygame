@@ -1,4 +1,4 @@
-const studioOrigin = "https://ohmygame-oykgf161-workspace-75am3q.cloady.io";
+const studioOrigin = "https://studio-origin.design.cab";
 
 export default {
   async fetch(request) {

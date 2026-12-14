@@ -11,6 +11,13 @@ export interface GuestSettings {
   effort?: string;
 }
 const defaults: GuestSettings = { protocol: "ollama", baseUrl: "http://127.0.0.1:11434", model: "", imageModel: "", videoModel: "" };
+export const openRouterUrl = "https://openrouter.ai/api/v1";
+export const openRouterFreeModel = "openrouter/free";
+
+export function isOpenRouterFreeModel(model: string): boolean {
+  return model === openRouterFreeModel || model.endsWith(":free");
+}
+
 const settingsKey = "must:personal-model-settings";
 
 export function readSettings(): GuestSettings {
@@ -127,4 +134,4 @@ export function previewHtml(content: string): string {
   return '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="' + policy + '"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>' + content + '</body></html>';
 }
 
-export const gameSystemPrompt = "You are a game development agent. Return ONLY one complete, self-contained HTML document. Implement a fully playable browser game matching the user's request. Include inline CSS and JavaScript, clear instructions, keyboard and touch controls, scoring, a win or lose condition and a restart button. Use Canvas or plain DOM. No external scripts, imports, URLs, images, fetch, libraries or server. Draw graphics procedurally. The game runs in an isolated iframe without network or storage. Make it responsive and polished. Follow the language of the user's request.";
+export const gameSystemPrompt = "You are a game development agent. Return ONLY one complete, self-contained HTML document. Implement a fully playable browser game matching the user's request. Include inline CSS and JavaScript, clear instructions, keyboard and touch controls, scoring, a win or lose condition and a restart button. Use Canvas or plain DOM. No external scripts, imports, URLs, images, fetch, libraries or server. Draw graphics procedurally. The game runs in an isolated iframe without network or storage. Make it responsive and polished. Use Traditional Chinese (zh-Hant) for player-facing text unless the user explicitly requests another language.";

@@ -6,7 +6,7 @@ import muyuMark from "../assets/muyu-ai-icon.png";
 import { t } from "../i18n.js";
 import { downloadAssetBlob } from "../library-assets.js";
 import { parseAppRoute, sidebarHash, type AppNavigationTarget } from "../routes.js";
-import { extractGame, fetchModelCatalog, gameSystemPrompt, generateText, isNativeAgent, persistSettings, previewHtml, readBridgePairing, readSettings, type GuestSettings } from "./models.js";
+import { extractGame, fetchModelCatalog, gameSystemPrompt, generateText, isNativeAgent, isOpenRouterFreeModel, openRouterFreeModel, openRouterUrl, persistSettings, previewHtml, readBridgePairing, readSettings, type GuestSettings } from "./models.js";
 import { importProject, readProjects, saveProject, type GuestProject } from "./storage.js";
 import { generateImage, generateVideo } from "./media.js";
 import { sampleGame } from "./sample.js";
@@ -92,7 +92,7 @@ export function GuestWorkspace() {
           setStatus(t("guestStudio.videoWait", { id }));
         }, resumeId);
       } else {
-        const messages = [{ role: "system", content: planning ? "You are a game design expert. Ask concise clarifying questions when necessary. Propose the core loop, controls, progression, win condition and first playable milestone. Use the user's language. Return plain text." : gameSystemPrompt }];
+        const messages = [{ role: "system", content: planning ? "You are a game design expert. Ask concise clarifying questions when necessary. Propose the core loop, controls, progression, win condition and first playable milestone. Use Traditional Chinese (zh-Hant) unless the user explicitly requests another language. Return plain text." : gameSystemPrompt }];
         if (current?.kind === kind && current.content) messages.push({ role: "assistant", content: current.content });
         messages.push({ role: "user", content: (page === "interactive-story" ? "Create a branching interactive story with several endings. " : "") + prompt });
         content = await generateText(settings, apiKey, messages, signal);
@@ -117,7 +117,7 @@ export function GuestWorkspace() {
   return <PagesAuthProvider><main className="home-shell must-studio-shell guest-workspace">
     <AppSidebar active={active} pagesPreview onNavigate={navigate} />
     <section className="home-content guest-content">
-      <div className="guest-topbar"><span className="guest-partner-brand"><img src={muyuMark} alt="" width={32} height={32} /><strong>目鱼AI</strong><span>{t("guestStudio.workspace")}</span></span><button type="button" onClick={() => navigate("settings")}>{t("guestStudio.settings")}</button></div>
+      <div className="guest-topbar"><span className="guest-partner-brand"><img src={muyuMark} alt="" width={32} height={32} /><strong>目魚AI</strong><span>{t("guestStudio.workspace")}</span></span><button type="button" onClick={() => navigate("settings")}>{t("guestStudio.settings")}</button></div>
       <p className="guest-privacy">{t("guestStudio.privacy")}</p>
       {settingsPage ? <GuestModelSettings settings={settings} apiKey={apiKey} autoConnect={Boolean(pairing)} onSave={(next, key) => { setSettings(next); setApiKey(key); }} /> : <>
         {listing ? <>
@@ -129,10 +129,10 @@ export function GuestWorkspace() {
           {visible.length === 0 && <p>{t("guestStudio.empty")}</p>}
           <div className="guest-projects">{visible.map(project => <button className="guest-project" key={project.id} onClick={() => open(project)}>
             <span className="guest-project-kind">{project.kind === "game" ? "◈" : project.kind === "brief" ? "✧" : "▧"}</span>
-            <strong>{project.name}</strong><span>{new Date(project.updatedAt).toLocaleString()}</span>
+            <strong>{project.name}</strong><span>{new Date(project.updatedAt).toLocaleString("zh-Hant")}</span>
           </button>)}</div>
         </> : <>
-          {page === "home" ? <JointStudioHero partnerMark={muyuMark} /> : <header className="guest-heading">{mediaMode && <img className="guest-media-mark" src={muyuMark} alt="目鱼AI" width={80} height={80} />}<h1>{t(mediaMode === "image" ? "mediaCreation.image" : mediaMode === "video" ? "mediaCreation.video" : planning ? "guestStudio.skills" : page === "community" ? "guestStudio.community" : page === "interactive-story" ? "guestStudio.story" : "jointStudio.games")}</h1>
+          {page === "home" ? <JointStudioHero partnerMark={muyuMark} /> : <header className="guest-heading">{mediaMode && <img className="guest-media-mark" src={muyuMark} alt="目魚AI" width={80} height={80} />}<h1>{t(mediaMode === "image" ? "mediaCreation.image" : mediaMode === "video" ? "mediaCreation.video" : planning ? "guestStudio.skills" : page === "community" ? "guestStudio.community" : page === "interactive-story" ? "guestStudio.story" : "jointStudio.games")}</h1>
             <p>{t(mediaMode ? "guestStudio.mediaProtocol" : planning ? "guestStudio.skillsHint" : page === "community" ? "guestStudio.communityHint" : page === "godot" ? "guestStudio.godotHint" : "guestStudio.gameHint")}</p></header>}
           <form className="guest-composer" onSubmit={event => { event.preventDefault(); void generate(); }}>
             <label className="sr-only" htmlFor="guest-prompt">{t("guestStudio.idea")}</label>
@@ -187,6 +187,7 @@ function GuestModelSettings({ settings, apiKey, autoConnect, onSave }: { setting
   const [loading, setLoading] = useState(false);
   const didConnect = useRef(false);
   const native = isNativeAgent(draft.protocol);
+  const openRouter = draft.protocol === "openai" && draft.baseUrl.replace(/\/$/, "") === openRouterUrl;
   const agent = nativeAgents.find(agent => agent.id === draft.protocol);
   const change = (field: keyof GuestSettings, value: string) => setDraft(current => ({ ...current, [field]: value }));
 
@@ -197,12 +198,33 @@ function GuestModelSettings({ settings, apiKey, autoConnect, onSave }: { setting
     setModels([]); setStatus("");
     setDraft(current => ({ ...current, protocol, model: "", availableModels: [], baseUrl: isNativeAgent(protocol) ? "http://127.0.0.1:11435" : protocol === "ollama" ? "http://127.0.0.1:11434" : "https://api.openai.com/v1" }));
   }
+  function chooseCloudPreset(baseUrl: string, model: string) {
+    if (draft.protocol !== "openai" || draft.baseUrl !== baseUrl) setDraftKey("");
+    const availableModels = model ? [model] : [];
+    setModels(availableModels);
+    setStatus("");
+    setDraft({ protocol: "openai", baseUrl, model, availableModels, imageModel: "", videoModel: "" });
+  }
+
+  async function testModel() {
+    if (loading) return;
+    if (openRouter && !draftKey.trim()) { setStatus(t("guestStudio.cloudKeyRequired")); return; }
+    setLoading(true); setStatus("");
+    try {
+      await generateText(draft, draftKey.trim(), [{ role: "user", content: "請只回覆：連線成功。" }], AbortSignal.timeout(30000));
+      setStatus(t("guestStudio.modelTestPassed"));
+    } catch (error) { setStatus(errorMessage(error)); }
+    finally { setLoading(false); }
+  }
+
   async function loadModels() {
     if (loading) return;
     setLoading(true); setStatus("");
     try {
-      const catalog = await fetchModelCatalog(draft, draftKey);
-      const result = catalog.models;
+      const catalog = await fetchModelCatalog(draft, draftKey.trim());
+      const result = openRouter && isOpenRouterFreeModel(draft.model)
+        ? [...new Set([openRouterFreeModel, ...catalog.models.filter(isOpenRouterFreeModel)])]
+        : catalog.models;
       setModels(result);
       setDraft(current => ({ ...current, availableModels: result, modelEfforts: catalog.efforts, model: result.includes(current.model) ? current.model : result[0] ?? current.model }));
       setStatus(t(result.length ? "guestStudio.connected" : "guestStudio.noModels"));
@@ -217,10 +239,16 @@ function GuestModelSettings({ settings, apiKey, autoConnect, onSave }: { setting
   }, [autoConnect]);
 
   return <section className="guest-settings"><h1>{t("guestStudio.settings")}</h1>
+    <h2>{t("guestStudio.cloudPresets")}</h2>
+    <div className="guest-agent-cards">
+      <button type="button" disabled={loading} aria-pressed={openRouter} onClick={() => chooseCloudPreset(openRouterUrl, openRouterFreeModel)}>{t("guestStudio.freeRouter")}</button>
+      <button type="button" disabled={loading} aria-pressed={draft.protocol === "openai" && draft.baseUrl === "https://api.openai.com/v1"} onClick={() => chooseCloudPreset("https://api.openai.com/v1", "")}>OpenAI</button>
+    </div>
+    {openRouter && <p>{t("guestStudio.openRouterHelp")} <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">{t("guestStudio.openRouterKey")} ↗</a></p>}
     <h2>{t("guestStudio.agents")}</h2><p>{t("guestStudio.agentHint")}</p>
-    <div className="guest-agent-cards">{nativeAgents.map(item => <button key={item.id} type="button" aria-pressed={draft.protocol === item.id} onClick={() => chooseProtocol(item.id)}>{item.name}</button>)}</div>
-    <form onSubmit={event => { event.preventDefault(); try { const clean = persistSettings(draft); onSave(clean, draftKey); setDraft(clean); setStatus(t("guestStudio.saved")); } catch (error) { setStatus(errorMessage(error)); } }}>
-      <label>{t("guestStudio.protocol")}<select value={draft.protocol} onChange={event => chooseProtocol(event.target.value as GuestSettings["protocol"])}>
+    <div className="guest-agent-cards">{nativeAgents.map(item => <button key={item.id} type="button" aria-pressed={draft.protocol === item.id} disabled={loading} onClick={() => chooseProtocol(item.id)}>{item.name}</button>)}</div>
+    <form onSubmit={event => { event.preventDefault(); try { const clean = persistSettings(draft); onSave(clean, draftKey.trim()); setDraft(clean); setStatus(t("guestStudio.saved")); } catch (error) { setStatus(errorMessage(error)); } }}>
+      <label>{t("guestStudio.protocol")}<select disabled={loading} value={draft.protocol} onChange={event => chooseProtocol(event.target.value as GuestSettings["protocol"])}>
         {nativeAgents.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         <option value="ollama">{t("guestStudio.local")}</option><option value="openai">{t("guestStudio.cloud")}</option>
       </select></label>
@@ -231,9 +259,10 @@ function GuestModelSettings({ settings, apiKey, autoConnect, onSave }: { setting
         <a href={agent?.install} target="_blank" rel="noopener noreferrer">{t("guestStudio.agentInstall")} ↗</a>
         <p>{t("guestStudio.agentPrivacy")}</p>
       </div>}
-      <label>{t("guestStudio.baseUrl")}<input type="url" required value={draft.baseUrl} onChange={event => { setDraftKey(""); setModels([]); setDraft(current => ({ ...current, baseUrl: event.target.value, model: "", availableModels: [] })); }} /></label>
+      <label>{t("guestStudio.baseUrl")}<input type="url" required disabled={loading} value={draft.baseUrl} onChange={event => { setDraftKey(""); setModels([]); setDraft(current => ({ ...current, baseUrl: event.target.value, model: "", availableModels: [] })); }} /></label>
       <label>{t(native ? "guestStudio.pairingCode" : "guestStudio.key")}<input type="password" autoComplete="off" value={draftKey} onChange={event => setDraftKey(event.target.value)} /></label>
-      <div className="guest-toolbar"><button type="button" disabled={loading} onClick={() => void loadModels()}>{t(loading ? "guestStudio.generating" : native ? "guestStudio.agentScan" : "guestStudio.loadModels")}</button></div>
+      <div className="guest-toolbar"><button type="button" disabled={loading} onClick={() => void loadModels()}>{t(loading ? "guestStudio.generating" : native ? "guestStudio.agentScan" : "guestStudio.loadModels")}</button>
+        {!native && <button type="button" disabled={loading || !draft.model.trim()} onClick={() => void testModel()}>{t("guestStudio.modelTest")}</button>}</div>
       {models.length > 0 && <label>{t("guestStudio.modelsAvailable")}<select value={models.includes(draft.model) ? draft.model : ""} onChange={event => change("model", event.target.value)}>
         <option value="" disabled>{t("guestStudio.modelSelect")}</option>{models.map(model => <option key={model} value={model}>{model}</option>)}
       </select></label>}

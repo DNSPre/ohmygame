@@ -29,7 +29,10 @@ export default defineConfig({
       },
       transformIndexHtml(html) {
         if (process.env.VITE_MUST_PAGES !== "1") return html;
-        return html.replace(/connect-src [^;]+;/, "connect-src 'self' blob: https: http://127.0.0.1:* http://localhost:*;");
+        return html.replace(/<html(?: lang="[^"]*")?>/, '<html lang="zh-Hant">')
+          .replace(/<title>[^<]*<\/title>/, "<title>遊戲設計工作台 · 澳門科技大學</title>")
+          .replaceAll('title="Game"', 'title="遊戲"')
+          .replace(/connect-src [^;]+;/, "connect-src 'self' blob: https: http://127.0.0.1:* http://localhost:*;");
       },
     },
     playableSandboxDevPlugin(),

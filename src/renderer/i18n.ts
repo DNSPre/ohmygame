@@ -2,6 +2,7 @@ import i18next, { type ParseKeys } from "i18next";
 import { createElement, Fragment, type ReactNode } from "react";
 import en from "./locales/en.js";
 import zhCN from "./locales/zh-CN.js";
+import zhHant from "./locales/zh-Hant.js";
 
 export type LanguagePreference = "system" | UiLanguage;
 export type UiLanguage = "en" | "zh-CN";
@@ -51,7 +52,7 @@ function systemLanguages(): readonly string[] {
 }
 
 /** Fixed for the page lifetime; module-level labels may call `t` at import time. */
-export const language = resolveLanguage(
+export const language = import.meta.env.VITE_MUST_PAGES === "1" ? "zh-Hant" : resolveLanguage(
   readLanguagePreference(),
   systemLanguages(),
 );
@@ -59,7 +60,7 @@ export const language = resolveLanguage(
 void i18next.init({
   lng: language,
   fallbackLng: "en",
-  resources: { en: { translation: en }, "zh-CN": { translation: zhCN } },
+  resources: { en: { translation: en }, "zh-CN": { translation: zhCN }, "zh-Hant": { translation: zhHant } },
   interpolation: { escapeValue: false },
   initAsync: false,
 });

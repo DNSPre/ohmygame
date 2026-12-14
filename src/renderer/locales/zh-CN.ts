@@ -2,6 +2,13 @@ import type en from "./en.js";
 
 const zhCN: typeof en = {
   guestStudio: {
+    cloudPresets: "云端 API 预设",
+    freeRouter: "OpenRouter · 免费模型",
+    openRouterHelp: "使用自己的 OpenRouter API Key，并选择 openrouter/free 或名称以 :free 结尾的模型。免费名额与额度由服务商提供。",
+    openRouterKey: "申请 OpenRouter API Key",
+    cloudKeyRequired: "请先填写 API Key，再测试此预设。",
+    modelTest: "测试模型",
+    modelTestPassed: "模型已成功回复。",
     reasoning: "推理強度",
     defaultEffort: "預設強度",
     agents: "程式智能體",
